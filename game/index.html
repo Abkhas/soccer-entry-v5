@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SANDHAVEN vs DUNEFORD — The Tide Cup Final</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8ecfec;
+    font-family: Arial, Helvetica, sans-serif; color: #fff; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .hidden { display: none !important; }
+  .panel { background: rgba(8, 14, 26, 0.86); border: 2px solid rgba(255, 210, 63, 0.55);
+    border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.45); }
+
+  /* Scoreboard: top centre. */
+  #scoreboard { position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+    padding: 8px 22px 7px; text-align: center; z-index: 20; min-width: 460px; }
+  #sb-cup { font-size: 12px; letter-spacing: 2px; color: #ffd23f; font-weight: bold; }
+  #sb-main { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 2px; }
+  .sb-team { font-size: 22px; font-weight: bold; letter-spacing: 1px; }
+  .sb-team.home { color: #ffd23f; }
+  .sb-team.away { color: #b78cff; }
+  #sb-score-h, #sb-score-a { font-size: 34px; font-weight: bold; color: #fff; min-width: 30px; text-align: center; }
+  #sb-dash { font-size: 26px; color: #ffd23f; font-weight: bold; }
+  #sb-clock { font-size: 24px; font-weight: bold; color: #fff; }
+  #sb-period { font-size: 13px; font-weight: bold; color: #9fd8ff; letter-spacing: 1px; }
+
+  /* Stamina strip: left edge. */
+  #stamina-panel { position: fixed; left: 10px; top: 96px; z-index: 20; padding: 10px 12px; width: 254px; }
+  #stamina-panel h3 { font-size: 13px; letter-spacing: 1px; color: #ffd23f; margin-bottom: 8px; }
+  .stam-row { display: flex; align-items: center; gap: 6px; margin: 5px 0; }
+  .stam-name { font-size: 13px; font-weight: bold; width: 76px; white-space: nowrap; }
+  .stam-bar { flex: 1; height: 10px; background: rgba(255,255,255,0.18); border-radius: 5px; overflow: hidden; }
+  .stam-fill { display: block; height: 100%; border-radius: 5px; }
+  .stam-fill.fresh { background: #4caf50; }
+  .stam-fill.tired { background: #ffb020; }
+  .stam-fill.spent { background: #e84a3f; }
+  .stam-num { font-size: 11px; font-weight: bold; width: 78px; text-align: right; color: #e8f4ff; white-space: nowrap; }
+  #sand-badge { margin-top: 9px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,0.25);
+    font-size: 12px; font-weight: bold; color: #ffd23f; letter-spacing: 0.5px; }
+
+  /* Crowd meter: top right. */
+  #crowd-panel { position: fixed; right: 10px; top: 10px; z-index: 20; padding: 8px 12px; width: 210px; }
+  #crowd-num { font-size: 14px; font-weight: bold; letter-spacing: 1px; }
+  #crowd-track { height: 12px; background: rgba(255,255,255,0.18); border-radius: 6px; overflow: hidden; margin-top: 5px; }
+  #crowd-bar { display: block; height: 100%; background: linear-gradient(90deg, #2f7fd0, #ffd23f, #e84a3f); width: 42%; }
+
+  /* Controls: bottom left. */
+  #controls { position: fixed; left: 10px; bottom: 44px; z-index: 20; padding: 7px 12px;
+    font-size: 13px; font-weight: bold; letter-spacing: 0.5px; color: #e8f4ff; }
+
+  /* Charge meter: bottom centre. */
+  #charge-meter { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
+    z-index: 20; padding: 8px 14px; width: 340px; text-align: center; }
+  #charge-label { font-size: 13px; font-weight: bold; color: #ffd23f; letter-spacing: 1px; }
+  #charge-track { height: 14px; background: rgba(255,255,255,0.18); border-radius: 7px; overflow: hidden; margin: 5px 0 3px; }
+  #charge-bar { display: block; height: 100%; background: #ffd23f; width: 0%; }
+  #charge-pct { font-size: 13px; font-weight: bold; }
+
+  /* Ticker: bottom strip. */
+  #ticker { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: rgba(8, 14, 26, 0.92); padding: 7px 14px; font-size: 14px; font-weight: bold;
+    letter-spacing: 0.5px; color: #ffd23f; border-top: 2px solid rgba(255, 210, 63, 0.55); }
+
+  /* Floating callouts (projected from 3D). */
+  #callouts { position: fixed; inset: 0; z-index: 15; pointer-events: none; }
+  .callout { position: absolute; transform: translate(-50%, -100%); padding: 4px 10px;
+    background: rgba(8, 14, 26, 0.88); border: 2px solid #ffd23f; border-radius: 6px;
+    font-size: 15px; font-weight: bold; color: #fff; white-space: nowrap; }
+  .callout.hot { background: #e84a3f; border-color: #fff; font-size: 17px; }
+  .callout.info { color: #ffd23f; }
+
+  /* Centre banner (GOAL! / SAVED!). */
+  #banner { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 30;
+    font-size: 84px; font-weight: bold; color: #ffd23f; letter-spacing: 4px;
+    text-shadow: 0 4px 0 #7a4d00, 0 8px 24px rgba(0,0,0,0.6); }
+
+  /* Confetti pieces. */
+  #confetti { position: fixed; inset: 0; z-index: 14; pointer-events: none; overflow: hidden; }
+  #confetti i { position: absolute; width: 9px; height: 14px; display: block; }
+
+  /* Proof panel: full-screen stats. */
+  #proof { position: fixed; inset: 0; z-index: 40; background: rgba(6, 10, 20, 0.88);
+    display: flex; align-items: center; justify-content: center; }
+  #proof-card { width: 980px; max-height: 660px; padding: 18px 26px 16px; overflow: hidden; }
+  #proof-card h2 { font-size: 15px; letter-spacing: 2px; color: #ffd23f; text-align: center; }
+  #pf-head { display: flex; justify-content: center; align-items: baseline; gap: 18px; margin: 6px 0 10px; }
+  #pf-score { font-size: 52px; font-weight: bold; color: #ffd23f; }
+  #pf-clock { font-size: 20px; font-weight: bold; }
+  .pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 40px; }
+  .pf-row { display: flex; justify-content: space-between; font-size: 19px; padding: 3px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.14); }
+  .pf-row b { font-size: 22px; }
+  .pf-row .lbl { color: #bcd8ee; }
+  #pf-pinch { margin-top: 10px; text-align: center; font-size: 17px; font-weight: bold; color: #ffd23f;
+    background: rgba(255, 210, 63, 0.12); border: 1px solid rgba(255, 210, 63, 0.5);
+    border-radius: 6px; padding: 7px 10px; }
+  .pf-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 12px; }
+  .pf-cols h4 { font-size: 13px; letter-spacing: 1px; color: #ffd23f; margin-bottom: 6px; }
+  .fork-opt { padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); margin-bottom: 5px; }
+  .fork-opt b { font-size: 15px; display: block; }
+  .fork-opt span { font-size: 12px; color: #bcd8ee; }
+  .fork-opt.chosen { border-color: #ffd23f; background: rgba(255, 210, 63, 0.14); }
+  .fork-opt i { font-size: 12px; color: #ffd23f; font-style: normal; font-weight: bold; }
+  .sub-row { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; }
+  #pf-shotmap { position: relative; height: 130px; background: #e9d9a8; border-radius: 6px;
+    border: 2px solid #fff; overflow: hidden; }
+  #pf-shotmap::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.8); }
+  .shot-dot { position: absolute; width: 11px; height: 11px; border-radius: 50%; transform: translate(-50%, -50%);
+    border: 2px solid #fff; }
+  .shot-dot.dot-h { background: #ffc81e; }
+  .shot-dot.dot-a { background: #5b2d8e; }
+  .shot-dot.on { box-shadow: 0 0 0 3px rgba(232, 74, 63, 0.85); }
+  #pf-scorers { font-size: 14px; line-height: 1.5; }
+
+  /* Period-break panel. */
+  #break-panel { position: fixed; inset: 0; z-index: 40; background: rgba(6, 10, 20, 0.82);
+    display: flex; align-items: center; justify-content: center; }
+  #break-card { width: 640px; padding: 22px 28px; text-align: center; }
+  #break-title { font-size: 22px; font-weight: bold; color: #ffd23f; letter-spacing: 1px; }
+  #break-card p { font-size: 15px; color: #bcd8ee; margin: 10px 0 16px; }
+  .shape-btn { display: block; width: 100%; margin: 8px 0; padding: 12px; font-size: 17px; font-weight: bold;
+    font-family: inherit; color: #fff; background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.3); border-radius: 8px; cursor: pointer; text-align: left; }
+  .shape-btn small { display: block; font-size: 13px; color: #bcd8ee; font-weight: normal; margin-top: 3px; }
+  .shape-btn.chosen { border-color: #ffd23f; background: rgba(255, 210, 63, 0.16); }
+  #break-resume { margin-top: 12px; font-size: 15px; font-weight: bold; color: #ffd23f; }
+
+  /* Full-time overlay. */
+  #fulltime { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+    pointer-events: none; }
+  #ft-card { text-align: center; padding: 26px 60px 22px; }
+  #ft-title { font-size: 26px; font-weight: bold; letter-spacing: 6px; color: #fff; }
+  #ft-score { font-size: 120px; font-weight: bold; color: #ffd23f; line-height: 1.05;
+    text-shadow: 0 4px 0 #7a4d00, 0 10px 30px rgba(0,0,0,0.65); }
+  #ft-teams { font-size: 22px; font-weight: bold; letter-spacing: 1px; }
+  #ft-winner { font-size: 20px; font-weight: bold; color: #ffd23f; margin-top: 8px; letter-spacing: 1px; }
+  #ft-scorers { margin-top: 10px; font-size: 16px; line-height: 1.6; color: #e8f4ff; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="SANDHAVEN vs DUNEFORD — The Tide Cup Final, beach soccer"></canvas>
+
+<div id="scoreboard" class="panel">
+  <div id="sb-cup">THE TIDE CUP — FINAL · SUNSPILL BEACH</div>
+  <div id="sb-main">
+    <span class="sb-team home">SANDHAVEN</span>
+    <span id="sb-score-h">0</span><span id="sb-dash">–</span><span id="sb-score-a">0</span>
+    <span class="sb-team away">DUNEFORD</span>
+    <span id="sb-clock">00:00</span>
+    <span id="sb-period">PERIOD 1</span>
+  </div>
+</div>
+
+<div id="stamina-panel" class="panel">
+  <h3>SANDHAVEN — STAMINA</h3>
+  <div id="stamina-rows"></div>
+  <div id="sand-badge">HEAT ×1.5 DRAIN · SAND −30% PACE</div>
+</div>
+
+<div id="crowd-panel" class="panel">
+  <div id="crowd-num">CROWD 42</div>
+  <div id="crowd-track"><span id="crowd-bar"></span></div>
+</div>
+
+<div id="controls" class="panel">WASD MOVE · SPACE PASS · X SHOOT · C BICYCLE KICK · SHIFT SPRINT · T PRESS · Q SWITCH · U SUB · P PROOF · MOUSE AIM</div>
+
+<div id="charge-meter" class="panel hidden">
+  <div id="charge-label">PASS POWER</div>
+  <div id="charge-track"><span id="charge-bar"></span></div>
+  <div id="charge-pct">0%</div>
+</div>
+
+<div id="callouts"></div>
+<div id="banner" class="hidden"></div>
+<div id="confetti" class="hidden"></div>
+<div id="ticker"><span id="ticker-text"></span></div>
+
+<div id="proof" class="hidden">
+  <div id="proof-card" class="panel">
+    <h2>MATCH PROOF — SANDHAVEN vs DUNEFORD · THE TIDE CUP FINAL</h2>
+    <div id="pf-head"><span id="pf-clock"></span><span id="pf-score"></span></div>
+    <div class="pf-grid">
+      <div class="pf-row"><span class="lbl">POSSESSION</span><span><b id="pf-poss-h"></b> – <b id="pf-poss-a"></b></span></div>
+      <div class="pf-row"><span class="lbl">SHOTS</span><span><b id="pf-shots-h"></b> – <b id="pf-shots-a"></b></span></div>
+      <div class="pf-row"><span class="lbl">PASSES</span><span><b id="pf-pass-h"></b> · <b id="pf-passpct-h"></b> – <b id="pf-pass-a"></b> · <b id="pf-passpct-a"></b></span></div>
+      <div class="pf-row"><span class="lbl">SHOTS ON TARGET</span><span><b id="pf-sot-h"></b> – <b id="pf-sot-a"></b></span></div>
+      <div class="pf-row"><span class="lbl">STAMINA LEFT (TEAM AVG)</span><span><b id="pf-stam-h"></b> – <b id="pf-stam-a"></b></span></div>
+      <div class="pf-row"><span class="lbl">BICYCLE KICKS</span><span><b id="pf-bike-h"></b> – <b id="pf-bike-a"></b></span></div>
+      <div class="pf-row"><span class="lbl">ROLLING SUBS USED</span><span><b id="pf-subs-h"></b> – <b id="pf-subs-a"></b></span></div>
+      <div class="pf-row"><span class="lbl">SCORERS</span><span id="pf-scorers"></span></div>
+    </div>
+    <div id="pf-pinch"></div>
+    <div class="pf-cols">
+      <div><h4>PERIOD-BREAK FORK — SHAPE</h4><div id="pf-fork"></div></div>
+      <div><h4>BENCH — ROLLING SUBS</h4><div id="pf-subs"></div></div>
+      <div><h4>SHOT MAP</h4><div id="pf-shotmap"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="break-panel" class="hidden">
+  <div id="break-card" class="panel">
+    <div id="break-title">END OF PERIOD 1 — TACTIC FORK</div>
+    <p>Pick a shape for the next period. The choice re-shapes the five on the sand — and the bench is ready for rolling subs.</p>
+    <button class="shape-btn" data-shape="2-2">2-2 ATTACK<small>Two up front, press high, chase the winner</small></button>
+    <button class="shape-btn chosen" data-shape="1-2-1">1-2-1 BALANCED<small>One pivot, two runners, one striker</small></button>
+    <button class="shape-btn" data-shape="3-1">3-1 HOLD<small>Three back, protect the lead, hit on the break</small></button>
+    <div id="break-resume">PRESS ENTER TO RESUME</div>
+  </div>
+</div>
+
+<div id="fulltime" class="hidden">
+  <div id="ft-card" class="panel">
+    <div id="ft-title">FULL TIME</div>
+    <div id="ft-score">2–1</div>
+    <div id="ft-teams">SANDHAVEN 2–1 DUNEFORD</div>
+    <div id="ft-winner">SANDHAVEN WIN THE TIDE CUP</div>
+    <div id="ft-scorers"></div>
+  </div>
+</div>
+
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
