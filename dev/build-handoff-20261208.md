@@ -1,6 +1,6 @@
 # Soccer v5 build handoff — SANDHAVEN vs DUNEFORD, The Tide Cup Final
 
-**BUILD COMPLETE, VERIFIED, PUSHED — BUNDLE PENDING (usage flush), NOT submitted, NOT gated.**
+**BUILD COMPLETE, VERIFIED, PUSHED, BUNDLED — NOT submitted, NOT gated.**
 Gate vs live v4 (bar ≥0.65) and submit are the parent's job. Do NOT submit from PC.
 
 ## Repo
@@ -55,7 +55,16 @@ Goal path: full-power shot from close **scores** (1–0, phase `goal`). Bicycle 
 - **Shot elevation model**: target-height arrival (driven up close, rising from distance) — the old fixed-vy model cleared the bar from close range. Bicycle kick vy lowered to `4.2 + charge*1.8` (peak ~2.2 m).
 - Bicycle-kick charge block moved out of the carrier branch (works on a loose high ball); `tryPickup` requires ball.y ≤ 1.2; `pickReceiver` falls back to the nearest teammate; 0.6 s free-ball grace after every release, skipping the last kicker.
 
-## BUNDLE PENDING — resume steps for the coordinator
+## Bundle — COMPLETE (coordinator, 8 Dec ~13:06 WIB)
+
+- `dev/transcripts-soccer.tar.gz`, **776,843 B**, sha256 `fb07cfad6f86e85f4e9eac6377ef70c69a9ba33f493f38e8bbe61970538e0011`.
+- Usage file: `dev/muse-usage.jsonl` — 1 row (builder session a5662a15, ipnext/avocado-5.17-v2, input 18,560,984, output 160,780) — same 1-row pattern as v3/v4, which passed.
+- Bundle auto-discovered 4 sessions (builder a5662a15, 120 turns, 484 lines + coordinator 343ca0e6 + 2 parent sessions); usage rows cover only the builder — warning only, same pattern as v4.
+- **Kit check with transcripts (fresh kit 157, commit 20b1e03f): 15 passed, 0 failed, 8 skipped, 3 checked at submission.** `thinking_reproduces` **86.1%** (2197/2551 authored, 0 pasted, entrypoint main.ts 25 authored lines); `thinking_revised` passes (game/src/main.js from 9 messages); `thinking_turns` 161. `thinking_fresh` is a SKIP/note only (0% — the builder session never shows the init anchor line before its first counted write, because the coordinator ran init before spawning the builder; the entry is NOT rejected and its reward, if it places, is paid as any other — same note as v4).
+- NOTE: the first bundle dry-run exec session was interrupted by a runtime restart (no output, no file written); re-ran cleanly — dry-run exit 0, real bundle exit 0.
+- Submit `--commit 20b1e03f85f2f11636704f8bd3c1ca5d2e1b65d6` (game commit; head b496acd7 is the docs-only handoff commit on top). Anchor wallet `BJ7NWfrJ19RVtsJ89GScVVX4vGr9EvJb2QwFUSPDwTit` must be an entry wallet at submit time. Do NOT submit from the PC.
+
+## BUNDLE PENDING — resume steps for the coordinator (DONE, see above)
 
 - Builder session/agent: `a5662a15-32f5-4de9-98da-ba255c4222bb`, model **ipnext/avocado-5.17-v2** (verified live from `agent.agents`; the runtime label "Muse Spark 1.3" is wrong — DB record supersedes it).
 - Usage rows write only when this turn ends. Do NOT fake a bundle.
